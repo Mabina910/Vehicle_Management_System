@@ -1,0 +1,16 @@
+[2026-04-24T00:55:52.792862400] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-24T00:59:28.374488700] UserID=2 | Action=SIGNUP | New Passenger registered: mabinathapa73@gmail.com
+[2026-04-24T00:59:50.025876200] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-24T01:01:31.118125100] UserID=2 | Action=BOOKING | Booking #1 created
+[2026-04-24T01:08:56.565701100] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-24T01:28:06.944407400] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-24T01:33:20.223088100] UserID=3 | Action=SIGNUP | New Driver registered: ramkumar@gmail.com
+[2026-04-24T01:33:41.052164900] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-24T01:33:54.372034300] UserID=1 | Action=DRIVER_VERIFY | Driver 3 status set to: Active
+[2026-04-24T01:59:18.274383] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-24T02:15:44.206549900] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-24T02:18:04.481585500] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-24T02:20:37.539953200] UserID=2 | Action=BOOKING | Booking #2 created
+[2026-04-24T02:21:40.898600700] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-04-24T02:21:56.527436200] UserID=3 | Action=TRIP_START | Trip started for booking #1
+[2026-04-24T02:22:32.092859300] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
