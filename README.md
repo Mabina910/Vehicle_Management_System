@@ -70,15 +70,33 @@ private static final String FROM_PASSWORD = "your_app_password";
 // Go to: Google Account → Security → App Passwords
 ```
 
+**Password requirements**: 8+ chars, 1 uppercase, 1 lowercase, 1 digit, 1 special char
+
+---
 ### Step 5: Compile & Run (Desktop App)
 javac -cp ".;lib\*" -d out src\com\vms\model\*.java src\com\vms\db\*.java src\com\vms\util\*.java src\com\vms\auth\*.java src\com\vms\admin\*.java src\com\vms\driver\*.java src\com\vms\passenger\*.java src\com\vms\socket\*.java src\com\vms\rmi\*.java src\com\vms\web\servlet\*.java src\com\vms\Main.java && java -cp ".;out;lib\*" com.vms.Main
 
 
 
 
-**Password requirements**: 8+ chars, 1 uppercase, 1 lowercase, 1 digit, 1 special char
-
----
+📦 Booking Types:
+│
+├── 1. 🚌 Public Transport
+│       - Select seat number
+│       - Fixed price per km per seat
+│       - Like bus: 275km × Rs.8 × seats = Rs.2000
+│
+├── 2. 🚗 Reserve (Point to Point)
+│       - Private vehicle
+│       - Just pickup → dropoff
+│       - Price = distance × price_per_km
+│
+└── 3. 🏛️ Full Day Charter
+│       - Pick up + wait + return
+│       - Includes driver waiting time
+│       - Price = (distance × rate) + (hours × hourly_rate)
+│       - Example: Go Pashupatinath, wait 6hrs, return
+│       - Car: 50km×100 + 6hrs×500 = Rs.8,000
 
 ## Syllabus Coverage
 
@@ -176,6 +194,4 @@ app password: oaso wsag ycji hvse
 
 
 
-### Things that need to improved later 
-As passenger can pick tha available vehicle but in admin dashboard after comforimed booking it still showing avaiable why? the the price should be fair , the more vehicle big ,the more price need to be assigned . i tested that for 15km for a van vehicle it just showing 300 price and it thinks that too low and i want that update like when booking conformined the email sent to the passenger like that same way after assigning the driver for a trip they also should sent email for driver also i think so 
 

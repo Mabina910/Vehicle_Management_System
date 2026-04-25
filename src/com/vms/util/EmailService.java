@@ -132,4 +132,42 @@ public class EmailService {
             "<p style='margin-top:20px;color:#7f8c8d;'>Thank you for choosing VMS. Have a safe journey!</p>" +
             "</div></body></html>";
     }
+    public static boolean sendDriverTripAssignmentEmail(String toEmail, String driverName,
+            int bookingId, String passenger, String pickup, String dropoff,
+            String date, String fare) {
+        try {
+            Session session = createSession();
+            Message message = new MimeMessage(session);
+            message.setFrom(new InternetAddress(FROM_EMAIL));
+            message.setRecipients(Message.RecipientType.TO, InternetAddress.parse(toEmail));
+            message.setSubject("🚗 New Trip Assigned - Booking #" + bookingId);
+
+            String body = "<html><body style='font-family:Arial;background:#f5f5f5;padding:20px;'>" +
+                "<div style='background:#fff;border-radius:10px;padding:30px;max-width:600px;margin:auto;'>" +
+                "<h1 style='color:#1e3c72;'>🚗 New Trip Assigned!</h1>" +
+                "<p>Dear <strong>" + driverName + "</strong>,</p>" +
+                "<p>You have been assigned a new trip. Here are the details:</p>" +
+                "<table style='width:100%;border-collapse:collapse;'>" +
+                "<tr><td style='padding:8px;border-bottom:1px solid #eee;background:#f8f9fa;'><strong>Booking ID</strong></td><td>#" + bookingId + "</td></tr>" +
+                "<tr><td style='padding:8px;border-bottom:1px solid #eee;background:#f8f9fa;'><strong>Passenger</strong></td><td>" + passenger + "</td></tr>" +
+                "<tr><td style='padding:8px;border-bottom:1px solid #eee;background:#f8f9fa;'><strong>Pickup</strong></td><td>" + pickup + "</td></tr>" +
+                "<tr><td style='padding:8px;border-bottom:1px solid #eee;background:#f8f9fa;'><strong>Dropoff</strong></td><td>" + dropoff + "</td></tr>" +
+                "<tr><td style='padding:8px;border-bottom:1px solid #eee;background:#f8f9fa;'><strong>Date</strong></td><td>" + date + "</td></tr>" +
+                "<tr><td style='padding:8px;background:#f8f9fa;'><strong>Fare</strong></td>" +
+                "<td style='color:#27ae60;font-size:18px;font-weight:bold;'>" + fare + "</td></tr>" +
+                "</table>" +
+                "<p style='margin-top:20px;background:#fff3cd;padding:12px;border-radius:6px;color:#856404;'>" +
+                "⚠️ Please log in to the Driver Panel and accept this trip.</p>" +
+                "<p style='color:#7f8c8d;'>Vehicle Management System</p>" +
+                "</div></body></html>";
+
+            message.setContent(body, "text/html; charset=utf-8");
+            Transport.send(message);
+            System.out.println("[EMAIL] Driver trip assignment sent to: " + toEmail);
+            return true;
+        } catch (MessagingException e) {
+            System.err.println("[EMAIL] Driver assignment email failed: " + e.getMessage());
+            return false;
+        }
+    }
 }

@@ -86,4 +86,8 @@ public class Vehicle {
     public String toString() {
         return getDisplayName() + " - " + type + " | Rs." + pricePerKm + "/km | " + status;
     }
+    private double hourlyRate;
+
+    public double getHourlyRate() { return hourlyRate; }
+    public void setHourlyRate(double hourlyRate) { this.hourlyRate = hourlyRate; }
 }

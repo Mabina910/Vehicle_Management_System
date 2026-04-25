@@ -95,4 +95,20 @@ public class Booking {
         return "Booking#" + id + " | " + pickupLocation + " → " + dropoffLocation +
                " | Rs." + totalFare + " | " + status;
     }
+    private String bookingType; // Public, Reserve, Charter
+    private int seats;
+    private int charterHours;
+    private double hourlyRate;
+
+    public String getBookingType() { return bookingType; }
+    public void setBookingType(String bookingType) { this.bookingType = bookingType; }
+
+    public int getSeats() { return seats; }
+    public void setSeats(int seats) { this.seats = seats; }
+
+    public int getCharterHours() { return charterHours; }
+    public void setCharterHours(int charterHours) { this.charterHours = charterHours; }
+
+    public double getHourlyRate() { return hourlyRate; }
+    public void setHourlyRate(double hourlyRate) { this.hourlyRate = hourlyRate; }
 }

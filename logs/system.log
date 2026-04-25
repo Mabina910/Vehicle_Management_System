@@ -14,3 +14,14 @@
 [2026-04-24T02:21:40.898600700] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
 [2026-04-24T02:21:56.527436200] UserID=3 | Action=TRIP_START | Trip started for booking #1
 [2026-04-24T02:22:32.092859300] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-25T17:58:57.500576500] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-25T18:00:03.313717100] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-25T18:03:37.046927300] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-04-25T18:03:47.017925900] UserID=3 | Action=TRIP_COMPLETE | Trip completed for booking #1
+[2026-04-25T18:03:53.952310200] UserID=3 | Action=TRIP_START | Trip started for booking #2
+[2026-04-25T18:05:23.816898400] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-25T18:06:31.388933500] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-25T18:24:24.083334700] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-25T19:59:07.234831100] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-25T20:00:19.913867300] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-04-25T20:00:36.307483500] UserID=3 | Action=TRIP_COMPLETE | Trip completed for booking #2

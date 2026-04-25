@@ -101,7 +101,7 @@ public class PassengerPanel extends JFrame {
         filterBar.add(bookBtn);
 
         // Vehicle table
-        String[] cols = {"ID", "Vehicle No.", "Type", "Brand", "Model", "Year", "Capacity", "Price/Km", "Status"};
+        String[] cols = {"ID", "Vehicle No.", "Type", "Brand", "Model", "Year", "Capacity", "Price/Km","Hourly Rate", "Status"};
         vehicleModel = new DefaultTableModel(cols, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -113,7 +113,7 @@ public class PassengerPanel extends JFrame {
             @Override
             public Component getTableCellRendererComponent(JTable t, Object value, boolean sel, boolean foc, int row, int col) {
                 Component c = super.getTableCellRendererComponent(t, value, sel, foc, row, col);
-                String status = (String) vehicleModel.getValueAt(row, 8);
+                String status = (String) vehicleModel.getValueAt(row, 9);
                 if (!sel) {
                     if ("Available".equals(status)) c.setBackground(new Color(240, 255, 240));
                     else c.setBackground(new Color(255, 240, 240));
@@ -173,7 +173,8 @@ public class PassengerPanel extends JFrame {
                 vehicleModel.addRow(new Object[]{
                     v.getId(), v.getVehicleNumber(), v.getType(), v.getBrand(),
                     v.getModel(), v.getYear(), v.getCapacity() + " seats",
-                    "Rs. " + v.getPricePerKm() + "/km", v.getStatus()
+                    "Rs. " + v.getPricePerKm() + "/km","Rs. " + v.getHourlyRate() + "/hr",
+                     v.getStatus()
                 });
             }
         } catch (SQLException e) {
@@ -206,64 +207,171 @@ public class PassengerPanel extends JFrame {
             return;
         }
 
-        int vehicleId = (int) vehicleModel.getValueAt(row, 0);
-        String vehicleName = vehicleModel.getValueAt(row, 3) + " " + vehicleModel.getValueAt(row, 4);
-        double pricePerKm = Double.parseDouble(vehicleModel.getValueAt(row, 7).toString().replace("Rs. ", "").replace("/km", ""));
+        int vehicleId       = (int) vehicleModel.getValueAt(row, 0);
+        String vehicleType  = (String) vehicleModel.getValueAt(row, 2);
+        String vehicleName  = vehicleModel.getValueAt(row, 3) + " " + vehicleModel.getValueAt(row, 4);
+        int capacity        = Integer.parseInt(vehicleModel.getValueAt(row, 6).toString().replace(" seats",""));
+        double pricePerKm   = Double.parseDouble(vehicleModel.getValueAt(row, 7).toString().replace("Rs. ","").replace("/km",""));
+        double hourlyRate   = Double.parseDouble(vehicleModel.getValueAt(row, 8).toString().replace("Rs. ","").replace("/hr",""));
 
-        JDialog dialog = new JDialog(this, "Book Vehicle: " + vehicleName, true);
-        dialog.setSize(430, 420);
+        // ── Booking Type Selection Dialog ──
+        String[] bookingTypes;
+        if ("Bus".equals(vehicleType)) {
+            bookingTypes = new String[]{
+                "🚌 Public Transport (Select Seats)",
+                "🚗 Reserve (Point to Point)",
+                "🏛️ Charter (Full Day with Waiting)"
+            };
+        } else {
+            bookingTypes = new String[]{
+                "🚗 Reserve (Point to Point)",
+                "🏛️ Charter (Full Day with Waiting)"
+            };
+        }
+
+        String selectedType = (String) JOptionPane.showInputDialog(
+            this,
+            "<html><b>Select Booking Type for " + vehicleName + "</b><br/><br/>" +
+            "Price/km: Rs." + pricePerKm + " | Hourly Rate: Rs." + hourlyRate + "/hr<br/>" +
+            "Capacity: " + capacity + " seats</html>",
+            "Choose Booking Type",
+            JOptionPane.PLAIN_MESSAGE,
+            null,
+            bookingTypes,
+            bookingTypes[0]
+        );
+
+        if (selectedType == null) return;
+
+        String bookingType;
+        if (selectedType.contains("Public"))   bookingType = "Public";
+        else if (selectedType.contains("Charter")) bookingType = "Charter";
+        else bookingType = "Reserve";
+
+        showBookingForm(vehicleId, vehicleName, vehicleType, capacity,
+                        pricePerKm, hourlyRate, bookingType);
+    }
+
+    private void showBookingForm(int vehicleId, String vehicleName, String vehicleType,
+                                int capacity, double pricePerKm, double hourlyRate,
+                                String bookingType) {
+
+        JDialog dialog = new JDialog(this, bookingType + " Booking: " + vehicleName, true);
+        dialog.setSize(480, 520);
         dialog.setLocationRelativeTo(this);
 
-        JPanel panel = new JPanel(new GridLayout(8, 2, 10, 10));
+        JPanel panel = new JPanel(new GridLayout(0, 2, 10, 10));
         panel.setBorder(new EmptyBorder(20, 20, 20, 20));
 
-        JTextField pickupField = new JTextField();
+        // Booking type badge
+        JLabel typeLabel = new JLabel(
+            bookingType.equals("Public")  ? "🚌 Public Transport" :
+            bookingType.equals("Charter") ? "🏛️ Charter / Full Day" :
+                                            "🚗 Reserve / Point to Point"
+        );
+        typeLabel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        typeLabel.setForeground(
+            bookingType.equals("Public")  ? new Color(13, 110, 253) :
+            bookingType.equals("Charter") ? new Color(111, 66, 193) :
+                                            new Color(25, 135, 84)
+        );
+
+        JTextField pickupField  = new JTextField();
         JTextField dropoffField = new JTextField();
         JSpinner dateSpinner = new JSpinner(new SpinnerDateModel());
         dateSpinner.setEditor(new JSpinner.DateEditor(dateSpinner, "yyyy-MM-dd"));
         JSpinner timeSpinner = new JSpinner(new SpinnerDateModel());
         timeSpinner.setEditor(new JSpinner.DateEditor(timeSpinner, "HH:mm"));
         JTextField distanceField = new JTextField("10");
-        JLabel fareLabel = new JLabel("Rs. " + (pricePerKm * 10));
+        JLabel fareLabel = new JLabel("Rs. 0.00");
+        fareLabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        fareLabel.setForeground(new Color(25, 135, 84));
         JTextArea notesField = new JTextArea(2, 20);
 
-        // Auto-calculate fare when distance changes
-        distanceField.addKeyListener(new KeyAdapter() {
-            @Override public void keyReleased(KeyEvent e) {
-                try {
-                    double dist = Double.parseDouble(distanceField.getText());
-                    fareLabel.setText("Rs. " + String.format("%.2f", dist * pricePerKm));
-                } catch (NumberFormatException ignored) {}
-            }
-        });
+        // Seats spinner (Public only)
+        JSpinner seatsSpinner = new JSpinner(new SpinnerNumberModel(1, 1, capacity, 1));
 
+        // Charter hours spinner
+        JSpinner hoursSpinner = new JSpinner(new SpinnerNumberModel(1, 1, 24, 1));
+
+        // Fare calculator
+        Runnable calcFare = () -> {
+            try {
+                double dist  = Double.parseDouble(distanceField.getText().trim());
+                double fare  = 0;
+                if ("Public".equals(bookingType)) {
+                    int seats = (int) seatsSpinner.getValue();
+                    fare = dist * pricePerKm * seats;
+                    fareLabel.setText("Rs. " + String.format("%.2f", fare) +
+                        " (" + seats + " seats × " + dist + "km × Rs." + pricePerKm + ")");
+                } else if ("Charter".equals(bookingType)) {
+                    int hours = (int) hoursSpinner.getValue();
+                    double distCost  = dist * pricePerKm;
+                    double waitCost  = hours * hourlyRate;
+                    fare = distCost + waitCost;
+                    fareLabel.setText("<html>Rs. " + String.format("%.2f", fare) +
+                        "<br/><small>Travel: Rs." + String.format("%.0f", distCost) +
+                        " + Waiting: Rs." + String.format("%.0f", waitCost) + "</small></html>");
+                } else {
+                    fare = dist * pricePerKm;
+                    fareLabel.setText("Rs. " + String.format("%.2f", fare));
+                }
+            } catch (NumberFormatException ignored) {}
+        };
+
+        distanceField.addKeyListener(new KeyAdapter() {
+            @Override public void keyReleased(KeyEvent e) { calcFare.run(); }
+        });
+        seatsSpinner.addChangeListener(e -> calcFare.run());
+        hoursSpinner.addChangeListener(e -> calcFare.run());
+
+        // Build form
+        panel.add(new JLabel("Booking Type:")); panel.add(typeLabel);
         panel.add(new JLabel("Pickup Location:")); panel.add(pickupField);
         panel.add(new JLabel("Dropoff Location:")); panel.add(dropoffField);
         panel.add(new JLabel("Booking Date:")); panel.add(dateSpinner);
-        panel.add(new JLabel("Booking Time:")); panel.add(timeSpinner);
+        panel.add(new JLabel("Pickup Time:")); panel.add(timeSpinner);
         panel.add(new JLabel("Distance (km):")); panel.add(distanceField);
+
+        if ("Public".equals(bookingType)) {
+            panel.add(new JLabel("Seats (max " + capacity + "):")); panel.add(seatsSpinner);
+        }
+        if ("Charter".equals(bookingType)) {
+            panel.add(new JLabel("Waiting Hours:")); panel.add(hoursSpinner);
+            JLabel rateNote = new JLabel("Rs." + hourlyRate + "/hr waiting charge");
+            rateNote.setFont(new Font("Segoe UI", Font.ITALIC, 11));
+            rateNote.setForeground(Color.GRAY);
+            panel.add(new JLabel("")); panel.add(rateNote);
+        }
+
         panel.add(new JLabel("Estimated Fare:")); panel.add(fareLabel);
         panel.add(new JLabel("Notes:")); panel.add(new JScrollPane(notesField));
 
+        calcFare.run();
+
+        // Confirm button
         JButton confirmBtn = new JButton("✅ Confirm Booking");
-        confirmBtn.setBackground(SUCCESS);
-        confirmBtn.setForeground(WHITE);
+        confirmBtn.setBackground(new Color(25, 135, 84));
+        confirmBtn.setForeground(Color.WHITE);
         confirmBtn.setFocusPainted(false);
         confirmBtn.setBorderPainted(false);
+        confirmBtn.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
         confirmBtn.addActionListener(e -> {
-            String pickup = pickupField.getText().trim();
+            String pickup  = pickupField.getText().trim();
             String dropoff = dropoffField.getText().trim();
-            String distStr = distanceField.getText().trim();
-
             if (pickup.isEmpty() || dropoff.isEmpty()) {
                 JOptionPane.showMessageDialog(dialog, "Fill in pickup and dropoff locations.");
                 return;
             }
-
             try {
-                double distance = Double.parseDouble(distStr);
-                double fare = distance * pricePerKm;
+                double distance = Double.parseDouble(distanceField.getText().trim());
+                int seats       = "Public".equals(bookingType) ? (int) seatsSpinner.getValue() : 1;
+                int hours       = "Charter".equals(bookingType) ? (int) hoursSpinner.getValue() : 0;
+                double fare;
+                if ("Public".equals(bookingType))        fare = distance * pricePerKm * seats;
+                else if ("Charter".equals(bookingType))  fare = (distance * pricePerKm) + (hours * hourlyRate);
+                else                                      fare = distance * pricePerKm;
 
                 java.util.Date dateVal = (java.util.Date) dateSpinner.getValue();
                 java.util.Date timeVal = (java.util.Date) timeSpinner.getValue();
@@ -279,19 +387,20 @@ public class PassengerPanel extends JFrame {
                 booking.setEstimatedDistance(distance);
                 booking.setTotalFare(fare);
                 booking.setNotes(notesField.getText().trim());
+                booking.setBookingType(bookingType);
+                booking.setSeats(seats);
+                booking.setCharterHours(hours);
+                booking.setHourlyRate(hourlyRate);
 
                 int bookingId = passengerDAO.createBooking(booking);
 
-                // Send socket notification to driver (Unit 5)
+                // Socket notification
                 new Thread(() -> {
-                    try {
-                        BookingClient.sendBookingRequest(bookingId, vehicleId, pickup, dropoff);
-                    } catch (Exception ex) {
-                        System.err.println("[SOCKET] Notification failed: " + ex.getMessage());
-                    }
+                    try { BookingClient.sendBookingRequest(bookingId, vehicleId, pickup, dropoff); }
+                    catch (Exception ex) { System.err.println("[SOCKET] " + ex.getMessage()); }
                 }).start();
 
-                // Send confirmation email (Unit 5.3)
+                // Email confirmation
                 new Thread(() -> EmailService.sendBookingConfirmation(
                     user.getEmail(), user.getFullName(), bookingId,
                     pickup, dropoff, dateVal.toString(), fare
@@ -299,9 +408,15 @@ public class PassengerPanel extends JFrame {
 
                 dialog.dispose();
                 loadHistory();
-                JOptionPane.showMessageDialog(this,
-                    "✅ Booking created! ID: #" + bookingId + "\nFare: Rs. " + String.format("%.2f", fare) +
-                    "\nConfirmation email sent.");
+
+                String summary =
+                    "✅ Booking Created! ID: #" + bookingId + "\n" +
+                    "Type: " + bookingType + "\n" +
+                    (seats > 1 ? "Seats: " + seats + "\n" : "") +
+                    (hours > 0 ? "Waiting Hours: " + hours + "hrs\n" : "") +
+                    "Total Fare: Rs. " + String.format("%.2f", fare) + "\n" +
+                    "Confirmation email sent!";
+                JOptionPane.showMessageDialog(this, summary, "Booking Confirmed", JOptionPane.INFORMATION_MESSAGE);
 
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(dialog, "Enter a valid distance.");
@@ -311,7 +426,7 @@ public class PassengerPanel extends JFrame {
         });
 
         dialog.setLayout(new BorderLayout());
-        dialog.add(panel, BorderLayout.CENTER);
+        dialog.add(new JScrollPane(panel), BorderLayout.CENTER);
         dialog.add(confirmBtn, BorderLayout.SOUTH);
         dialog.setVisible(true);
     }

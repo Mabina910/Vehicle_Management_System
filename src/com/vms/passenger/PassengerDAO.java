@@ -15,11 +15,86 @@ public class PassengerDAO {
         return DatabaseConnection.getInstance().getConnection();
     }
 
+    public int createBooking(Booking booking) throws SQLException {
+        DatabaseConnection db = DatabaseConnection.getInstance();
+        try {
+            db.beginTransaction();
+
+            // Check availability for Reserve and Charter
+            if (!"Public".equals(booking.getBookingType())) {
+                String checkSql = "SELECT COUNT(*) FROM bookings WHERE vehicle_id=? AND booking_date=? " +
+                                "AND status NOT IN ('Cancelled','Rejected','Completed') " +
+                                "AND booking_type != 'Public'";
+                PreparedStatement checkPs = getConn().prepareStatement(checkSql);
+                checkPs.setInt(1, booking.getVehicleId());
+                checkPs.setDate(2, booking.getBookingDate());
+                ResultSet checkRs = checkPs.executeQuery();
+                if (checkRs.next() && checkRs.getInt(1) > 0) {
+                    db.rollbackTransaction();
+                    throw new SQLException("Vehicle already reserved for this date.");
+                }
+            }
+
+            // For public transport check seat availability
+            if ("Public".equals(booking.getBookingType())) {
+                String seatSql = "SELECT v.capacity, COALESCE(SUM(b.seats),0) as booked_seats " +
+                                "FROM vehicles v LEFT JOIN bookings b ON v.id = b.vehicle_id " +
+                                "AND b.booking_date=? AND b.booking_type='Public' " +
+                                "AND b.status NOT IN ('Cancelled','Rejected') " +
+                                "WHERE v.id=? GROUP BY v.capacity";
+                PreparedStatement seatPs = getConn().prepareStatement(seatSql);
+                seatPs.setDate(1, booking.getBookingDate());
+                seatPs.setInt(2, booking.getVehicleId());
+                ResultSet seatRs = seatPs.executeQuery();
+                if (seatRs.next()) {
+                    int capacity = seatRs.getInt("capacity");
+                    int bookedSeats = seatRs.getInt("booked_seats");
+                    if (bookedSeats + booking.getSeats() > capacity) {
+                        db.rollbackTransaction();
+                        throw new SQLException("Not enough seats available. Only " +
+                            (capacity - bookedSeats) + " seats left.");
+                    }
+                }
+            }
+
+            String sql = "INSERT INTO bookings (passenger_id, vehicle_id, pickup_location, " +
+                        "dropoff_location, booking_date, booking_time, estimated_distance, " +
+                        "total_fare, notes, status, booking_type, seats, charter_hours, hourly_rate) " +
+                        "VALUES (?,?,?,?,?,?,?,?,'Pending',?,?,?,?)";
+            PreparedStatement ps = getConn().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            ps.setInt(1, booking.getPassengerId());
+            ps.setInt(2, booking.getVehicleId());
+            ps.setString(3, booking.getPickupLocation());
+            ps.setString(4, booking.getDropoffLocation());
+            ps.setDate(5, booking.getBookingDate());
+            ps.setTime(6, booking.getBookingTime());
+            ps.setDouble(7, booking.getEstimatedDistance());
+            ps.setDouble(8, booking.getTotalFare());
+            ps.setString(9, booking.getBookingType());
+            ps.setInt(10, booking.getSeats());
+            ps.setInt(11, booking.getCharterHours());
+            ps.setDouble(12, booking.getHourlyRate());
+            ps.executeUpdate();
+
+            ResultSet keys = ps.getGeneratedKeys();
+            int bookingId = -1;
+            if (keys.next()) bookingId = keys.getInt(1);
+
+            db.commitTransaction();
+            DatabaseConnection.logActivity(booking.getPassengerId(), "BOOKING",
+                booking.getBookingType() + " booking #" + bookingId + " created");
+            return bookingId;
+
+        } catch (SQLException e) {
+            db.rollbackTransaction();
+            throw e;
+        }
+    }
     public List<Vehicle> getAvailableVehicles(String typeFilter) throws SQLException {
         List<Vehicle> list = new ArrayList<>();
         String sql = "SELECT * FROM vehicles WHERE status='Available'" +
-                     (typeFilter != null && !typeFilter.equals("All") ? " AND type=?" : "") +
-                     " ORDER BY price_per_km ASC";
+                    (typeFilter != null && !typeFilter.equals("All") ? " AND type=?" : "") +
+                    " ORDER BY price_per_km ASC";
         PreparedStatement ps = getConn().prepareStatement(sql);
         if (typeFilter != null && !typeFilter.equals("All")) ps.setString(1, typeFilter);
         ResultSet rs = ps.executeQuery();
@@ -33,63 +108,13 @@ public class PassengerDAO {
             v.setYear(rs.getInt("year"));
             v.setCapacity(rs.getInt("capacity"));
             v.setPricePerKm(rs.getDouble("price_per_km"));
+            v.setHourlyRate(rs.getDouble("hourly_rate"));
             v.setStatus(rs.getString("status"));
             v.setDescription(rs.getString("description"));
             list.add(v);
         }
         return list;
     }
-
-    /**
-     * Create booking with availability check (prevents double booking)
-     * Uses transaction for data integrity
-     */
-    public int createBooking(Booking booking) throws SQLException {
-        DatabaseConnection db = DatabaseConnection.getInstance();
-        try {
-            db.beginTransaction();
-
-            // Check availability
-            String checkSql = "SELECT COUNT(*) FROM bookings WHERE vehicle_id=? AND booking_date=? " +
-                              "AND status NOT IN ('Cancelled', 'Rejected', 'Completed')";
-            PreparedStatement checkPs = getConn().prepareStatement(checkSql);
-            checkPs.setInt(1, booking.getVehicleId());
-            checkPs.setDate(2, booking.getBookingDate());
-            ResultSet checkRs = checkPs.executeQuery();
-            if (checkRs.next() && checkRs.getInt(1) > 0) {
-                db.rollbackTransaction();
-                throw new SQLException("Vehicle is already booked for this date.");
-            }
-
-            // Insert booking
-            String sql = "INSERT INTO bookings (passenger_id, vehicle_id, pickup_location, dropoff_location, " +
-                         "booking_date, booking_time, estimated_distance, total_fare, notes, status) VALUES (?,?,?,?,?,?,?,?,?,'Pending')";
-            PreparedStatement ps = getConn().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-            ps.setInt(1, booking.getPassengerId());
-            ps.setInt(2, booking.getVehicleId());
-            ps.setString(3, booking.getPickupLocation());
-            ps.setString(4, booking.getDropoffLocation());
-            ps.setDate(5, booking.getBookingDate());
-            ps.setTime(6, booking.getBookingTime());
-            ps.setDouble(7, booking.getEstimatedDistance());
-            ps.setDouble(8, booking.getTotalFare());
-            ps.setString(9, booking.getNotes());
-            ps.executeUpdate();
-
-            ResultSet keys = ps.getGeneratedKeys();
-            int bookingId = -1;
-            if (keys.next()) bookingId = keys.getInt(1);
-
-            db.commitTransaction();
-            DatabaseConnection.logActivity(booking.getPassengerId(), "BOOKING", "Booking #" + bookingId + " created");
-            return bookingId;
-
-        } catch (SQLException e) {
-            db.rollbackTransaction();
-            throw e;
-        }
-    }
-
     public List<Booking> getPassengerBookings(int passengerId) throws SQLException {
         List<Booking> list = new ArrayList<>();
         String sql = "SELECT b.*, CONCAT(v.brand, ' ', v.model, ' (', v.vehicle_number, ')') as vehicle_info, " +

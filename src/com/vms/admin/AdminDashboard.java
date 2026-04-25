@@ -2,6 +2,7 @@ package com.vms.admin;
 
 import com.vms.auth.LoginFrame;
 import com.vms.model.*;
+import com.vms.db.DatabaseConnection;
 import com.vms.util.*;
 
 import javax.swing.*;
@@ -194,16 +195,18 @@ public class AdminDashboard extends JFrame {
         JButton editBtn = createToolbarButton("✏️ Edit", ACCENT);
         JButton deleteBtn = createToolbarButton("🗑️ Delete", DANGER);
         JButton maintenanceBtn = createToolbarButton("🔧 Set Maintenance", WARNING);
+        JButton completeMaintBtn = createToolbarButton("✅ Complete Maintenance", SUCCESS);
         JButton refreshBtn = createToolbarButton("🔄 Refresh", PRIMARY);
 
         addBtn.addActionListener(e -> showVehicleDialog(null));
         editBtn.addActionListener(e -> editSelectedVehicle());
         deleteBtn.addActionListener(e -> deleteSelectedVehicle());
         maintenanceBtn.addActionListener(e -> setSelectedVehicleMaintenance());
+        completeMaintBtn.addActionListener(e -> completeSelectedMaintenance());
         refreshBtn.addActionListener(e -> loadVehicles());
 
         toolbar.add(addBtn); toolbar.add(editBtn); toolbar.add(deleteBtn);
-        toolbar.add(maintenanceBtn); toolbar.add(refreshBtn);
+        toolbar.add(maintenanceBtn); toolbar.add(completeMaintBtn); toolbar.add(refreshBtn);
 
         // Table
         String[] cols = {"ID", "Number", "Type", "Brand", "Model", "Year", "Capacity", "Price/Km", "Status", "Driver"};
@@ -376,6 +379,19 @@ public class AdminDashboard extends JFrame {
         JTextField yearField = new JTextField(existing != null ? String.valueOf(existing.getYear()) : "2024");
         JTextField capacityField = new JTextField(existing != null ? String.valueOf(existing.getCapacity()) : "4");
         JTextField priceField = new JTextField(existing != null ? String.valueOf(existing.getPricePerKm()) : "");
+        typeCombo.addActionListener(ev -> {
+            if (existing == null) {
+                String type = (String) typeCombo.getSelectedItem();
+                switch (type) {
+                    case "Motorcycle": priceField.setText("15"); break;
+                    case "Car":        priceField.setText("25"); break;
+                    case "Van":        priceField.setText("40"); break;
+                    case "Bus":        priceField.setText("60"); break;
+                    case "Truck":      priceField.setText("80"); break;
+                }
+            }
+        });
+
         JTextArea descField = new JTextArea(existing != null ? existing.getDescription() : "", 2, 20);
 
         panel.add(new JLabel("Vehicle Number:")); panel.add(numberField);
@@ -385,6 +401,28 @@ public class AdminDashboard extends JFrame {
         panel.add(new JLabel("Year:")); panel.add(yearField);
         panel.add(new JLabel("Capacity:")); panel.add(capacityField);
         panel.add(new JLabel("Price/Km (Rs):")); panel.add(priceField);
+        // Driver assignment dropdown
+        JComboBox<String> driverCombo = new JComboBox<>();
+        driverCombo.addItem("Unassigned");
+        try {
+            List<User> drivers = adminDAO.getAllDrivers();
+            for (User d : drivers) {
+                driverCombo.addItem(d.getId() + " - " + d.getFullName());
+            }
+            // Pre-select current driver if editing
+            if (existing != null && existing.getAssignedDriverId() > 0) {
+                for (int i = 0; i < driverCombo.getItemCount(); i++) {
+                    if (driverCombo.getItemAt(i).startsWith(existing.getAssignedDriverId() + " ")) {
+                        driverCombo.setSelectedIndex(i);
+                        break;
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            System.err.println("Could not load drivers: " + ex.getMessage());
+        }
+
+        panel.add(new JLabel("Assign Driver:")); panel.add(driverCombo);
         panel.add(new JLabel("Description:")); panel.add(new JScrollPane(descField));
 
         JButton saveBtn = new JButton(existing == null ? "Add Vehicle" : "Save Changes");
@@ -407,7 +445,13 @@ public class AdminDashboard extends JFrame {
 
                 if (existing == null) adminDAO.addVehicle(v);
                 else adminDAO.updateVehicle(v);
-
+                // Assign driver if selected
+                String selectedDriver = (String) driverCombo.getSelectedItem();
+                if (selectedDriver != null && !selectedDriver.equals("Unassigned")) {
+                    int driverId = Integer.parseInt(selectedDriver.split(" - ")[0].trim());
+                    adminDAO.assignDriverToVehicle(v.getId() != 0 ? v.getId() :
+                        getLastInsertedVehicleId(), driverId);
+                }
                 loadVehicles();
                 refreshDashboardStats();
                 dialog.dispose();
@@ -422,7 +466,12 @@ public class AdminDashboard extends JFrame {
         dialog.add(saveBtn, BorderLayout.SOUTH);
         dialog.setVisible(true);
     }
-
+    private int getLastInsertedVehicleId() throws SQLException {
+        String sql = "SELECT MAX(id) FROM vehicles";
+        ResultSet rs = DatabaseConnection.getInstance().getConnection()
+            .createStatement().executeQuery(sql);
+        return rs.next() ? rs.getInt(1) : -1;
+    }
     private void editSelectedVehicle() {
         int row = vehicleTable.getSelectedRow();
         if (row < 0) { showError("Select a vehicle to edit."); return; }
@@ -460,7 +509,26 @@ public class AdminDashboard extends JFrame {
             } catch (SQLException e) { showError(e.getMessage()); }
         }
     }
-
+    private void completeSelectedMaintenance() {
+        int row = vehicleTable.getSelectedRow();
+        if (row < 0) { showError("Select a vehicle first."); return; }
+        String status = (String) vehicleModel.getValueAt(row, 8);
+        if (!"Under Maintenance".equals(status) && !"Under Mai...".equals(status)) {
+            showError("This vehicle is not under maintenance.");
+            return;
+        }
+        int id = (int) vehicleModel.getValueAt(row, 0);
+        int confirm = JOptionPane.showConfirmDialog(this,
+            "Mark maintenance as complete? Vehicle will become Available.",
+            "Complete Maintenance", JOptionPane.YES_NO_OPTION);
+        if (confirm == JOptionPane.YES_OPTION) {
+            try {
+                adminDAO.completeMaintenance(id);
+                loadVehicles();
+                JOptionPane.showMessageDialog(this, "✅ Maintenance completed! Vehicle is now Available.");
+            } catch (SQLException e) { showError(e.getMessage()); }
+        }
+    }
     // ==================== DRIVER ACTIONS ====================
 
     private void verifyDriver(String status) {
@@ -528,9 +596,41 @@ public class AdminDashboard extends JFrame {
 
             if (selected != null) {
                 int driverId = Integer.parseInt(selected.split(" - ")[0].trim());
+                String driverName = selected.split(" - ")[1].trim();
+
                 adminDAO.assignDriverToBooking(bookingId, driverId);
+
+                // Get driver email and booking details for notification
+                try {
+                    // Find driver email from list
+                    String driverEmail = drivers.stream()
+                        .filter(d -> d.getId() == driverId)
+                        .findFirst()
+                        .map(d -> d.getEmail())
+                        .orElse(null);
+
+                    // Get booking details
+                    int selectedRow = bookingTable.getSelectedRow();
+                    String passenger = (String) bookingModel.getValueAt(selectedRow, 1);
+                    String pickup    = (String) bookingModel.getValueAt(selectedRow, 4);
+                    String dropoff   = (String) bookingModel.getValueAt(selectedRow, 5);
+                    String date      = bookingModel.getValueAt(selectedRow, 6).toString();
+                    String fare      = (String) bookingModel.getValueAt(selectedRow, 7);
+
+                    // Send email to driver in background thread
+                    if (driverEmail != null) {
+                        final String emailTo = driverEmail;
+                        new Thread(() -> EmailService.sendDriverTripAssignmentEmail(
+                            emailTo, driverName, bookingId, passenger, pickup, dropoff, date, fare
+                        )).start();
+                    }
+                } catch (Exception ex) {
+                    System.err.println("[EMAIL] Driver notification failed: " + ex.getMessage());
+                }
+
                 loadBookings();
-                JOptionPane.showMessageDialog(this, "Driver assigned successfully!");
+                loadVehicles(); // refresh vehicle status too
+                JOptionPane.showMessageDialog(this, "Driver assigned and notified via email!");
             }
         } catch (Exception e) {
             showError("Error: " + e.getMessage());

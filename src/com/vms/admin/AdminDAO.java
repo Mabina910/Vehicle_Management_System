@@ -210,11 +210,39 @@ public class AdminDAO {
     }
 
     public boolean assignDriverToBooking(int bookingId, int driverId) throws SQLException {
-        String sql = "UPDATE bookings SET driver_id=?, status='Confirmed' WHERE id=?";
-        PreparedStatement ps = getConn().prepareStatement(sql);
-        ps.setInt(1, driverId);
-        ps.setInt(2, bookingId);
-        return ps.executeUpdate() > 0;
+        DatabaseConnection db = DatabaseConnection.getInstance();
+        try {
+            db.beginTransaction();
+
+            // Get vehicle ID from this booking
+            String getVehicleSql = "SELECT vehicle_id FROM bookings WHERE id=?";
+            PreparedStatement getPs = getConn().prepareStatement(getVehicleSql);
+            getPs.setInt(1, bookingId);
+            ResultSet rs = getPs.executeQuery();
+            int vehicleId = -1;
+            if (rs.next()) vehicleId = rs.getInt("vehicle_id");
+
+            // Update booking status and assign driver
+            String sql = "UPDATE bookings SET driver_id=?, status='Confirmed' WHERE id=?";
+            PreparedStatement ps = getConn().prepareStatement(sql);
+            ps.setInt(1, driverId);
+            ps.setInt(2, bookingId);
+            ps.executeUpdate();
+
+            // Update vehicle status to Booked
+            if (vehicleId != -1) {
+                String vehicleSql = "UPDATE vehicles SET status='Booked' WHERE id=?";
+                PreparedStatement vps = getConn().prepareStatement(vehicleSql);
+                vps.setInt(1, vehicleId);
+                vps.executeUpdate();
+            }
+
+            db.commitTransaction();
+            return true;
+        } catch (SQLException e) {
+            db.rollbackTransaction();
+            throw e;
+        }
     }
 
     // ==================== DASHBOARD STATS ====================
