@@ -182,7 +182,7 @@ javac -cp ".;lib\*" -d out src\com\vms\model\*.java src\com\vms\db\*.java src\co
 
 
 
-admin : admin@gmail.com
+admin : admin@vms.com
 password:Admin@123
 app password: oaso wsag ycji hvse
   passenger: mabinathapa73@gmail.com

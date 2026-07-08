@@ -25,3 +25,49 @@
 [2026-04-25T19:59:07.234831100] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
 [2026-04-25T20:00:19.913867300] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
 [2026-04-25T20:00:36.307483500] UserID=3 | Action=TRIP_COMPLETE | Trip completed for booking #2
+[2026-04-26T21:38:27.179622900] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-26T21:43:23.229587500] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-04-26T21:44:53.683068300] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-27T18:33:02.631617400] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-27T20:27:38.843136600] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-27T20:28:33.227682800] UserID=2 | Action=BOOKING | Public booking #3 created
+[2026-04-27T20:29:47.101771100] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-04-27T20:30:17.455231400] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-27T20:31:22.339701700] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-04-27T20:42:47.285083200] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-04-27T20:43:39.099762] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-04-27T20:44:07.017687800] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-04-27T20:44:56.656225100] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-05-18T07:51:43.351125100] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-05-18T07:54:23.535142900] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-05-18T07:55:25.871563] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-07-08T15:25:38.890945400] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-07-08T15:31:41.595122] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-07-08T15:34:24.931444500] UserID=2 | Action=BOOKING | Charter booking #4 created
+[2026-07-08T15:35:31.378310900] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T15:36:21.645930] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-07-08T15:37:17.738138700] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T15:37:43.017458100] UserID=3 | Action=TRIP_START | Trip started for booking #3
+[2026-07-08T15:37:51.123250900] UserID=3 | Action=TRIP_START | Trip started for booking #4
+[2026-07-08T15:37:58.082751200] UserID=3 | Action=TRIP_COMPLETE | Trip completed for booking #3
+[2026-07-08T15:38:02.625294500] UserID=3 | Action=TRIP_COMPLETE | Trip completed for booking #4
+[2026-07-08T15:43:12.394226500] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-07-08T15:44:18.761286600] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T15:50:45.724636900] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-07-08T15:53:20.426452900] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-07-08T15:55:54.883789800] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-07-08T15:56:29.205367900] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-07-08T16:00:51.682259800] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-07-08T16:01:41.178225] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-07-08T16:03:05.520770100] UserID=2 | Action=BOOKING | Reserve booking #5 created
+[2026-07-08T16:03:49.606109] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T16:04:20.683150800] UserID=1 | Action=LOGIN | User logged in: admin@vms.com
+[2026-07-08T16:05:03.913201500] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T16:08:12.030227600] UserID=2 | Action=LOGIN | User logged in: mabinathapa73@gmail.com
+[2026-07-08T16:08:37.250673400] UserID=2 | Action=BOOKING | Reserve booking #6 created
+[2026-07-08T16:09:06.187598300] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T17:06:18.981484300] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T17:19:09.399737] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T17:32:49.519534300] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T17:38:36.570808700] UserID=3 | Action=LOGIN | User logged in: ramkumar@gmail.com
+[2026-07-08T17:44:01.823976500] UserID=1 | Action=LOGIN | User logged in: admin@vms.com

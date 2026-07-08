@@ -76,13 +76,14 @@ public class DriverDAO {
     /**
      * Get pending bookings (not yet assigned to any driver, for the driver's vehicle)
      */
-    public List<Booking> getPendingBookingsForVehicle(int vehicleId) throws SQLException {
+    public List<Booking> getPendingBookingsForVehicle(int driverId) throws SQLException {
         List<Booking> list = new ArrayList<>();
         String sql = "SELECT b.*, u.full_name as passenger_name " +
                      "FROM bookings b JOIN users u ON b.passenger_id = u.id " +
-                     "WHERE b.vehicle_id = ? AND b.status = 'Pending'";
+                     "JOIN vehicles v ON b.vehicle_id = v.id " + 
+                     "WHERE v.assigned_driver_id = ? AND b.status = 'Pending'";
         PreparedStatement ps = getConn().prepareStatement(sql);
-        ps.setInt(1, vehicleId);
+        ps.setInt(1, driverId);
         ResultSet rs = ps.executeQuery();
         while (rs.next()) {
             Booking b = new Booking();

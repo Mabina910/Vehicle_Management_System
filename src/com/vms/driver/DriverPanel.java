@@ -261,9 +261,10 @@ public class DriverPanel extends JFrame {
 
     private void loadPendingBookings() {
         pendingModel.setRowCount(0);
-        if (assignedVehicle == null) return;
         try {
-            List<Booking> bookings = driverDAO.getPendingBookingsForVehicle(assignedVehicle.getId());
+            User user = SessionManager.getInstance().getCurrentUser();
+            List<Booking> bookings = driverDAO.getPendingBookingsForVehicle(user.getId());
+            System.out.println("Found pending bookings: " + bookings.size());
             for (Booking b : bookings) {
                 pendingModel.addRow(new Object[]{
                     b.getId(), b.getPassengerName(),

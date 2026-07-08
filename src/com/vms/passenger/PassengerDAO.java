@@ -60,7 +60,7 @@ public class PassengerDAO {
             String sql = "INSERT INTO bookings (passenger_id, vehicle_id, pickup_location, " +
                         "dropoff_location, booking_date, booking_time, estimated_distance, " +
                         "total_fare, notes, status, booking_type, seats, charter_hours, hourly_rate) " +
-                        "VALUES (?,?,?,?,?,?,?,?,'Pending',?,?,?,?)";
+                        "VALUES (?,?,?,?,?,?,?,?,?,'Pending',?,?,?,?)";
             PreparedStatement ps = getConn().prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setInt(1, booking.getPassengerId());
             ps.setInt(2, booking.getVehicleId());
@@ -70,10 +70,11 @@ public class PassengerDAO {
             ps.setTime(6, booking.getBookingTime());
             ps.setDouble(7, booking.getEstimatedDistance());
             ps.setDouble(8, booking.getTotalFare());
-            ps.setString(9, booking.getBookingType());
-            ps.setInt(10, booking.getSeats());
-            ps.setInt(11, booking.getCharterHours());
-            ps.setDouble(12, booking.getHourlyRate());
+            ps.setString(9, booking.getNotes());       
+            ps.setString(10, booking.getBookingType());
+            ps.setInt(11, booking.getSeats());
+            ps.setInt(12, booking.getCharterHours());
+            ps.setDouble(13, booking.getHourlyRate());
             ps.executeUpdate();
 
             ResultSet keys = ps.getGeneratedKeys();

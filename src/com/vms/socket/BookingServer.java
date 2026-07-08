@@ -141,7 +141,6 @@ public class BookingServer implements Runnable {
             System.out.println("[SERVER] Received: " + message);
 
             if (message.startsWith("REGISTER:")) {
-                // Format: REGISTER:driverId
                 try {
                     driverId = Integer.parseInt(message.split(":")[1].trim());
                     connectedDrivers.put(driverId, out);
@@ -151,11 +150,25 @@ public class BookingServer implements Runnable {
                     out.println("ERROR:Invalid driver ID");
                 }
 
+            } else if (message.startsWith("NEW_BOOKING:")) {
+                try {
+                    String[] parts = message.split(":", 4);
+                    int bookingId = Integer.parseInt(parts[1].trim());
+                    int vehicleId = Integer.parseInt(parts[2].trim());
+                    String route = parts[3].trim();
+                    System.out.println("[SERVER] New booking #" + bookingId + " for vehicle " + vehicleId + " | " + route);
+                    for (Map.Entry<Integer, PrintWriter> entry : connectedDrivers.entrySet()) {
+                        entry.getValue().println("BOOKING_REQUEST:" + bookingId + ":" + vehicleId + ":" + route);
+                        entry.getValue().flush();
+                    }
+                    out.println("ACK:Booking broadcast sent");
+                } catch (Exception e) {
+                    out.println("ERROR:Invalid NEW_BOOKING format");
+                }
+
             } else if (message.startsWith("ACCEPT:")) {
-                // Driver accepted booking: ACCEPT:bookingId
                 String bookingId = message.split(":")[1];
                 System.out.println("[SERVER] Driver " + driverId + " accepted booking " + bookingId);
-                // In a real system, update DB here
                 out.println("ACK:Booking " + bookingId + " accepted");
 
             } else if (message.startsWith("REJECT:")) {
